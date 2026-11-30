@@ -41,6 +41,7 @@ class RetrievalCfg:
     depth: int = 100
     bm25_k1: float = 1.5
     bm25_b: float = 0.75
+    rrf_c: int = 60
 
 
 @dataclass
@@ -48,6 +49,7 @@ class RerankCfg:
     enabled: bool
     model: str = ""
     top_n: int = 50
+    
 
 
 @dataclass
@@ -82,7 +84,8 @@ def load(path: str) -> Config:
         generation=GenerationCfg(**raw["generation"]),
     )
     assert cfg.data.split in ("dev", "test"), "split must be dev or test"
-    assert cfg.retrieval.type in ("dense", "bm25", "hybrid_rrf", "hybrid_weighted")
+    # assert cfg.retrieval.type in ("dense", "bm25", "hybrid_rrf", "hybrid_weighted")
+    assert cfg.retrieval.type in ("dense", "bm25", "hybrid_rrf", "hybrid_weighted","oracle_dense", "oracle_random")
     return cfg
 
 

@@ -38,7 +38,7 @@ pre-registered plan and `experiments/TEST_LOCK`. Primary metric: macro nDCG@10 (
 A difference is "within noise" if the 95% paired bootstrap interval includes zero.
 
 ## Reproduce
-Every command, in order, is in **[INSTRUCTIONS.md](INSTRUCTIONS.md)**. Short version:
+Every command, in order, is in **[INSTRUCTIONS.md](INSTRUCTIONS.md)**; what each module and script does, and how to test it, is in **[DOCUMENTATION.md](DOCUMENTATION.md)**. Short version:
 ```
 pip install -r requirements.txt && python -m pytest -q
 python scripts/run_retrieval.py --config configs/a0a_dense_instr.yaml   # then scripts/evaluate_run.py --run <folder>

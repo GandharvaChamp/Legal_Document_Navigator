@@ -1,0 +1,28 @@
+# A10: rerank the best A9 pool (analysis/a9_choice.json) top-50 with the question only
+run_name: a10_rerank_twostage_qonly
+seed: 42
+data:
+  corpus_dir: data/raw/corpus
+  benchmarks_dir: data/raw/benchmarks
+  split: dev
+chunking:
+  method: recursive
+  chunk_size: 512
+  overlap: 64
+embedding:
+  model: BAAI/bge-base-en-v1.5
+  query_variant: question_instr
+retrieval:
+  type: rerank
+  top_k: 10
+  depth: 100
+  pool_runs:
+  - best_a9
+rerank:
+  enabled: true
+  model: BAAI/bge-reranker-base
+  top_n: 50
+  query_text: question
+generation:
+  model: TBD
+  temperature: 0

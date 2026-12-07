@@ -1,0 +1,37 @@
+# Which saved runs test each frozen hypothesis, and the recorded verdict.
+# Verdict values: held / did not hold / not testable / pending. Verdicts below marked
+# "(from the brief)" were established before this hand-over and must be re-checked against the
+# measured column after the regression re-runs; the others stay pending until their runs exist.
+A1:
+  comparisons:
+    - {a: a0a_dense_instr, b: a1_bm25, metrics: [hit, ndcg, doc_hit]}
+  verdict: did not hold (from the brief; BM25 significantly worse than dense on every clause metric)
+A2:
+  comparisons:
+    - {a: a0a_dense_instr, b: a2_hybrid_rrf, metrics: [hit, ndcg]}
+    - {a: a0a_dense_instr, b: a3_hybrid_weighted, metrics: [hit, ndcg]}
+  verdict: did not hold (from the brief; equal-weight RRF worse than dense)
+A3:
+  comparisons:
+    - {a: a0a_dense_instr, b: a3_hybrid_weighted, metrics: [hit, ndcg]}
+    - {a: a2_hybrid_rrf, b: a3_hybrid_weighted, metrics: [hit, ndcg]}
+  verdict: pending
+A4:
+  comparisons:
+    - {a: a0a_dense_instr, b: a4_rerank_dense, metrics: [hit, ndcg, mrr]}
+  verdict: pending
+A5:
+  comparisons:
+    - {a: a2_hybrid_rrf, b: a5_rerank_hybrid, metrics: [hit, ndcg, mrr]}
+    - {a: a4_rerank_dense, b: a5_rerank_hybrid, metrics: [hit, ndcg]}
+  verdict: pending
+A6:
+  comparisons:
+    - {a: a6_rerank_dense_n20, b: a4_rerank_dense, metrics: [ndcg]}
+    - {a: a4_rerank_dense, b: a6_rerank_dense_n100, metrics: [ndcg]}
+  verdict: pending
+A7:
+  comparisons:
+    - {a: a0a_dense_instr, b: a7a_oracle_full, metrics: [hit, ndcg]}
+    - {a: a7a_oracle_full, b: a7b_oracle_question, metrics: [hit, ndcg]}
+  verdict: held (from the brief; oracle contract better than A0; diagnostic only)

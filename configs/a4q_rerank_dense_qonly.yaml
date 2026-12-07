@@ -1,0 +1,28 @@
+# A4q: as A4, reranker query text = question only
+run_name: a4q_rerank_dense_qonly
+seed: 42
+data:
+  corpus_dir: data/raw/corpus
+  benchmarks_dir: data/raw/benchmarks
+  split: dev
+chunking:
+  method: recursive
+  chunk_size: 512
+  overlap: 64
+embedding:
+  model: BAAI/bge-base-en-v1.5
+  query_variant: full_instr
+retrieval:
+  type: rerank
+  top_k: 10
+  depth: 100
+  pool_runs:
+  - a0a_dense_instr
+rerank:
+  enabled: true
+  model: BAAI/bge-reranker-base
+  top_n: 50
+  query_text: question
+generation:
+  model: TBD
+  temperature: 0

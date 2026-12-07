@@ -1,0 +1,6 @@
+# GPU jobs only (scripts/gpu/*.py). Not installed in the hand-over environment, so NOT pinned yet.
+# After installing on the GPU laptop run:  pip freeze > requirements-gpu.lock.txt   and commit it.
+torch
+transformers
+sentence-transformers
+huggingface-hub

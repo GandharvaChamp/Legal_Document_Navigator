@@ -9,6 +9,11 @@ import numpy as np
 import yaml
 
 
+RETRIEVAL_TYPES = ("dense", "bm25", "hybrid_rrf", "hybrid_weighted", "two_stage", "rerank",
+                   "oracle_dense", "oracle_random")
+ORACLE_TYPES = ("oracle_dense", "oracle_random")
+
+
 @dataclass
 class DataCfg:
     corpus_dir: str
@@ -30,18 +35,21 @@ class EmbeddingCfg:
 
 
 @dataclass
-# class RetrievalCfg:
-#     type: str  # dense | bm25 | hybrid_rrf | hybrid_weighted
-#     top_k: int
-#     depth: int = 100                    # ranked results saved per question
-
 class RetrievalCfg:
-    type: str  # dense | bm25 | hybrid_rrf | hybrid_weighted
+    type: str  # see RETRIEVAL_TYPES
     top_k: int
     depth: int = 100
     bm25_k1: float = 1.5
     bm25_b: float = 0.75
+    bm25_stopwords: str | None = None     # A8: e.g. "en"
+    bm25_stemmer: str | None = None       # A8: e.g. "english" (PyStemmer)
     rrf_c: int = 60
+    rrf_weights: list | None = None       # A2w: e.g. [2, 1] (dense, bm25)
+    fusion_weight: float | None = None    # A3: w on dense, 1-w on bm25
+    pool_runs: list | None = None         # run_names fused / reranked, e.g. [a0a_dense_instr, a1_bm25]
+    stage1: str | None = None             # A9: S1a_max | S1a_sum3 | S1b | S1c
+    m_contracts: int | None = None        # A9: contracts kept from stage 1
+    stage1_k: int = 200
 
 
 @dataclass
@@ -49,7 +57,7 @@ class RerankCfg:
     enabled: bool
     model: str = ""
     top_n: int = 50
-    
+    query_text: str = "full"              # full | question
 
 
 @dataclass
@@ -70,7 +78,7 @@ class Config:
     generation: GenerationCfg
 
 
-def load(path: str) -> Config:
+def load(path) -> Config:
     with open(path, encoding="utf-8") as f:
         raw = yaml.safe_load(f)
     cfg = Config(
@@ -84,15 +92,14 @@ def load(path: str) -> Config:
         generation=GenerationCfg(**raw["generation"]),
     )
     assert cfg.data.split in ("dev", "test"), "split must be dev or test"
-    # assert cfg.retrieval.type in ("dense", "bm25", "hybrid_rrf", "hybrid_weighted")
-    assert cfg.retrieval.type in ("dense", "bm25", "hybrid_rrf", "hybrid_weighted","oracle_dense", "oracle_random")
+    assert cfg.retrieval.type in RETRIEVAL_TYPES, cfg.retrieval.type
+    assert cfg.rerank.query_text in ("full", "question")
     return cfg
 
 
 def set_seeds(seed: int) -> None:
     random.seed(seed)
     np.random.seed(seed)
-    # add torch.manual_seed(seed) here once torch is installed
 
 
 def start_run(cfg: Config, config_path: str) -> Path:

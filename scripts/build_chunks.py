@@ -9,7 +9,7 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, "src")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from config import load
 from evaluation.retrieval_metrics import is_hit
 from chunking.chunker import make_chunks
@@ -17,6 +17,7 @@ from ingestion.loader import load_corpus, load_queries, source_of
 
 p = argparse.ArgumentParser()
 p.add_argument("--config", default="configs/baseline.yaml")
+p.add_argument("--force", action="store_true", help="overwrite an existing chunk file (changes its raw sha256)")
 args = p.parse_args()
 cfg = load(args.config)
 assert cfg.chunking.method == "recursive", "this script only builds recursive chunks"
@@ -28,6 +29,9 @@ chunks = make_chunks(docs, size, overlap)
 build_s = time.time() - t0
 
 out = Path("data/processed") / f"chunks_recursive_{size}_{overlap}.jsonl"
+if out.exists() and not args.force:
+    sys.exit(f"{out} exists: do NOT regenerate it (the embeddings were built from it). Use --force only "
+             "if the file is lost; checks compare the CRLF-normalized sha256, so an LF copy still verifies.")
 with open(out, "w", encoding="utf-8") as f:
     for c in chunks:
         f.write(json.dumps(c, ensure_ascii=False) + "\n")
@@ -70,6 +74,6 @@ for src in sorted(tot):
 json.dump({"size": size, "overlap": overlap, "n_chunks": len(chunks),
            "build_seconds": round(build_s, 1), "chunk_len_mean": sum(L) / len(L),
            "ceiling": {s: hit[s] / tot[s] for s in tot}},
-          open(Path("data/processed") / f"chunks_recursive_{size}_{overlap}_meta.json", "w"),
+          open(Path("data/processed") / f"chunks_recursive_{size}_{overlap}_meta.json", "w", encoding="utf-8"),
           indent=2)
 print("\nsaved:", out)

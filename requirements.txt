@@ -1,0 +1,18 @@
+# CPU pipeline (pinned from `pip freeze` in the Linux environment where this hand-over was built and tested)
+bm25s==0.3.17
+certifi==2026.11.20
+charset-normalizer==3.5.3
+et_xmlfile==2.0.0
+faiss-cpu==1.16.1
+idna==3.21
+iniconfig==2.3.1
+numpy==2.4.6
+openpyxl==3.1.5
+packaging==26.4
+pluggy==1.7.0
+Pygments==2.21.0
+PyStemmer==3.1.0
+pytest==9.2.0
+PyYAML==6.0.4
+requests==2.34.2
+urllib3==2.8.0

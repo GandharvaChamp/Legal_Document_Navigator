@@ -1,9 +1,12 @@
-import hashlib
 import json
 import random
+import sys
 from pathlib import Path
 
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from provenance import chunks_match, sha256_as_crlf, sha256_file, sha256_normalized
 
 E = Path("data/embeddings/bge-base-en-v1.5")
 CHUNKS = Path("data/processed/chunks_recursive_512_64.jsonl")
@@ -11,20 +14,14 @@ QUERIES = Path("data/processed/queries_for_embedding.jsonl")
 DEV = Path("data/processed/dev.jsonl")
 
 
-def sha256(p):
-    h = hashlib.sha256()
-    with open(p, "rb") as f:
-        for b in iter(lambda: f.read(1 << 20), b""):
-            h.update(b)
-    return h.hexdigest()
-
-
 man = json.load(open(E / "manifest.json", encoding="utf-8"))
 print("model:", man["model"], "| revision:", man["model_revision"], "| dim:", man["dim"])
 
 # 1. the vectors belong to exactly these files
-assert sha256(CHUNKS) == man["chunks_sha256"], "chunk file differs from the one that was embedded"
-assert sha256(QUERIES) == man["queries_sha256"], "query file differs from the one that was embedded"
+assert chunks_match(man, CHUNKS), "chunk file differs from the one that was embedded"
+assert man["queries_sha256"] in (sha256_file(QUERIES), sha256_as_crlf(QUERIES), sha256_normalized(QUERIES)), \
+    "query file differs from the one that was embedded"
+print("   chunks_sha256_normalized (store this in new metadata):", sha256_normalized(CHUNKS))
 print("1) input files match the manifest: OK")
 
 # 2. row order = chunk order
@@ -38,7 +35,7 @@ print(f"2) chunk vectors {V.shape} in chunk order: OK | norms min/max {norms.min
 
 # 3. query vectors line up with query ids
 queries = [json.loads(l) for l in open(QUERIES, encoding="utf-8")]
-qids = json.load(open(E / "query_ids.json"))
+qids = json.load(open(E / "query_ids.json", encoding="utf-8"))
 assert qids == [q["qid"] for q in queries]
 pos = {q: i for i, q in enumerate(qids)}
 QV = {}

@@ -66,3 +66,7 @@ Desktop.ini
 *.swp
 *.swo
 *~
+
+# LLM cache and rerank pair files (large, regenerable)
+data/cache/
+data/rerank/

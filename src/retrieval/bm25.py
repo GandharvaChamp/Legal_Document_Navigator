@@ -9,18 +9,27 @@ import bm25s
 import numpy as np
 
 
-def build(texts, k1=1.5, b=0.75):
-    """Tokenize the chunk texts and build the index. Returns (retriever, seconds)."""
+def make_stemmer(name):
+    if not name:
+        return None
+    import Stemmer
+    return Stemmer.Stemmer(name)
+
+
+def build(texts, k1=1.5, b=0.75, stopwords=None, stemmer=None):
+    """Tokenize the chunk texts and build the index. Returns (retriever, seconds).
+    Defaults (no stopwords, no stemming) are the fixed A1 setting; A8 varies them."""
     t0 = time.perf_counter()
-    tokens = bm25s.tokenize(texts, stopwords=None, stemmer=None)
+    tokens = bm25s.tokenize(texts, stopwords=stopwords, stemmer=make_stemmer(stemmer))
     retriever = bm25s.BM25(method="lucene", k1=k1, b=b)
     retriever.index(tokens)
     return retriever, time.perf_counter() - t0
 
 
-def tokenize_queries(queries):
+def tokenize_queries(queries, stopwords=None, stemmer=None):
     """List of query strings -> list of token-string lists (same rules as the corpus)."""
-    return bm25s.tokenize(queries, stopwords=None, stemmer=None, return_ids=False)
+    return bm25s.tokenize(queries, stopwords=stopwords, stemmer=make_stemmer(stemmer),
+                          return_ids=False, show_progress=False)
 
 
 def search(retriever, query_tokens, k=100):

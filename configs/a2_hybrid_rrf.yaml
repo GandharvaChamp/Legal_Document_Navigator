@@ -20,6 +20,7 @@ retrieval:
   top_k: 10
   depth: 100
   rrf_c: 60
+  pool_runs: [a0a_dense_instr, a1_bm25]   # run lookup only (newest dev run of each)
 
 rerank:
   enabled: false

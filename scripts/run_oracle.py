@@ -3,29 +3,21 @@
 """
 import argparse
 import collections
-import hashlib
 import json
 import statistics
 import sys
 import time
-from datetime import datetime
 from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, "src")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from config import chunks_path, embeddings_dir, load, set_seeds, start_run
-from ingestion.loader import source_of
+from guards import check_test_allowed, check_variant
+from provenance import assert_chunks_match
 from retrieval.dense import DenseIndex, load_vectors
 from retrieval.oracle import oracle_list, rand_scores
-
-
-def sha256(p):
-    h = hashlib.sha256()
-    with open(p, "rb") as f:
-        for b in iter(lambda: f.read(1 << 20), b""):
-            h.update(b)
-    return h.hexdigest()
+from runs import save_run
 
 
 ap = argparse.ArgumentParser()
@@ -34,9 +26,10 @@ ap.add_argument("--allow-test", action="store_true")
 args = ap.parse_args()
 
 cfg = load(args.config)
-if cfg.data.split == "test" and not args.allow_test:
-    sys.exit("split is 'test'. The test set is opened only in Phase 6 (pass --allow-test then).")
+check_test_allowed(cfg.run_name, cfg.data.split, args.allow_test)
 assert cfg.retrieval.type in ("oracle_dense", "oracle_random")
+if cfg.retrieval.type == "oracle_dense":
+    check_variant(cfg.run_name, cfg.embedding.query_variant)
 set_seeds(cfg.seed)
 depth = cfg.retrieval.depth
 print("=" * 70)
@@ -46,7 +39,7 @@ print("=" * 70)
 emb_dir = embeddings_dir(cfg)
 man = json.load(open(emb_dir / "manifest.json", encoding="utf-8"))
 cpath = chunks_path(cfg)
-assert sha256(cpath) == man["chunks_sha256"], "chunk file differs from the embedded one"
+assert_chunks_match(man, cpath)
 
 qids_all = json.load(open(emb_dir / "query_ids.json", encoding="utf-8"))
 pos = {q: i for i, q in enumerate(qids_all)}
@@ -97,17 +90,12 @@ print(" for those, a top-10 or top-100 list covers the whole contract, so hit ra
 print(f"\nsearched {len(queries)} questions in {elapsed:.1f}s | variant: "
       f"{variant if cfg.retrieval.type == 'oracle_dense' else 'random order'}")
 
-np.savez_compressed(run_dir / "retrieval.npz", qids=np.array(qids), ids=ids, scores=scores)
-json.dump({
-    "run_id": run_dir.name, "split": cfg.data.split, "oracle": True,
+save_run(run_dir, qids, ids, scores, {
+    "split": cfg.data.split, "oracle": True,
     "query_variant": variant if cfg.retrieval.type == "oracle_dense" else "random",
     "backend": "oracle", "n_queries": len(qids), "depth": depth,
     "index_build_seconds": 0.0, "vectors_mb": round(V.nbytes / 1e6, 1),
     "batch_search_seconds": round(elapsed, 2), "latency_p50_ms": None, "latency_p95_ms": None,
     "cross_check": None, "model": f"{man['model']} (ORACLE: {cfg.retrieval.type})",
-    "model_revision": man["model_revision"], "chunks_sha256": man["chunks_sha256"],
-    "created": datetime.utcnow().isoformat() + "Z",
-}, open(run_dir / "retrieval_meta.json", "w", encoding="utf-8"), indent=2)
-
-print("\nrun folder:", run_dir)
-print("next: python scripts/evaluate_run.py --run", run_dir)
+    "model_revision": man["model_revision"],
+}, cpath, cfg.seed)

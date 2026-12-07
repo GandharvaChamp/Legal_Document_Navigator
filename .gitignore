@@ -70,3 +70,8 @@ Desktop.ini
 # LLM cache and rerank pair files (large, regenerable)
 data/cache/
 data/rerank/
+*.env
+credentials.json
+*.pem
+*.key
+.credentials
